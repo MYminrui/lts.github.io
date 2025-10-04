@@ -1,0 +1,452 @@
+<!DOCTYPE html>作者:敏瑞
+QQ:3027065581
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>敏瑞聊天室</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+        body { background: #f8fafc; padding: 20px; max-width: 600px; margin: 0 auto; }
+        .container { background: white; border-radius: 10px; padding: 25px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        
+        /* 认证界面 */
+        .auth-page { display: block; }
+        .tab { display: flex; margin-bottom: 20px; }
+        .tab-btn { flex: 1; text-align: center; padding: 12px 0; border: none; background: #eef2ff; border-radius: 5px 5px 0 0; cursor: pointer; font-size: 16px; }
+        .tab-btn.active { background: #3b82f6; color: white; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        /* 表单样式 */
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 8px; color: #374151; font-weight: 600; }
+        input { width: 100%; padding: 12px; border: 1px solid #e5e7eb; border-radius: 5px; font-size: 15px; }
+        input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2); }
+        
+        /* 按钮样式 */
+        .btn-auth { width: 100%; padding: 12px; background: #3b82f6; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        .btn-auth:hover { background: #2563eb; }
+        
+        /* 提示信息 */
+        .info { color: #666; font-size: 14px; text-align: center; margin: 10px 0; }
+        .error-message { color: #ef4444; font-size: 14px; margin-top: 5px; }
+        
+        /* 聊天主页 */
+        .chat-home-page { display: none; }
+        .home-welcome { text-align: center; padding: 50px 0; margin-bottom: 30px; }
+        .home-welcome h2 { margin-bottom: 15px; color: #1f2937; }
+        .home-welcome p { color: #6b7280; }
+        .btn-enter-chat { width: 60%; margin: 0 auto; padding: 12px; background: #3498db; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; display: block; }
+        .btn-enter-chat:hover { background: #2980b9; }
+        
+        /* 聊天区域 */
+        #chat-area { height: 400px; overflow-y: auto; margin: 10px 0; padding: 10px; background-color: #f8f8f8; border-radius: 5px; }
+        .chat-header { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+        .btn-logout { padding: 6px 12px; background: #e74c3c; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; }
+        .btn-logout:hover { background: #c0392b; }
+        
+        /* 消息样式 */
+        .message-container { display: flex; margin-bottom: 15px; align-items: flex-start; }
+        .message-container.self { flex-direction: row-reverse; }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 14px; }
+        .message-container:not(.self) .avatar { margin-right: 10px; background: #3498db; }
+        .message-container.self .avatar { margin-left: 10px; background: #2ecc71; }
+        .message-content { max-width: 80%; }
+        .message-container:not(.self) .message-content { text-align: left; }
+        .message-container.self .message-content { text-align: right; }
+        .username { font-weight: bold; margin-bottom: 3px; font-size: 14px; }
+        .message-container.self .username { display: none; }
+        .message-time { font-size: 12px; color: #999; margin-bottom: 5px; }
+        .message-bubble { padding: 10px; border-radius: 10px; display: inline-block; max-width: 100%; word-break: break-word; }
+        .message-container:not(.self) .message-bubble { background: #ecf0f1; border-top-left-radius: 4px; }
+        .message-container.self .message-bubble { background: #3498db; color: white; border-top-right-radius: 4px; }
+        
+        /* 聊天输入区 */
+        .input-area { display: flex; }
+        #chat-content { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 5px 0 0 5px; font-size: 15px; resize: none; overflow: hidden; min-height: 40px; max-height: 120px; }
+        .btn-send { background: #3b82f6; color: white; border: none; cursor: pointer; padding: 0 20px; border-radius: 0 5px 5px 0; }
+        .btn-send:hover { background: #2563eb; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 认证界面 -->
+        <div class="auth-page" id="auth-page">
+            <div class="tab">
+                <button class="tab-btn active" onclick="switchAuthTab('login-tab')">登录</button>
+                <button class="tab-btn" onclick="switchAuthTab('register-tab')">注册</button>
+            </div>
+
+            <!-- 登录表单 -->
+            <div id="login-tab" class="tab-content active">
+                <div class="form-group">
+                    <label for="login-user">用户名</label>
+                    <input type="text" id="login-user" placeholder="请输入账号" required>
+                    <div class="error-message" id="login-user-error"></div>
+                </div>
+                <div class="form-group">
+                    <label for="login-pass">密码</label>
+                    <input type="password" id="login-pass" placeholder="请输入密码（仅数字）" required oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                    <div class="error-message" id="login-pass-error"></div>
+                </div>
+                <button class="btn-auth" onclick="login()">登录</button>
+                <div class="info" id="login-info"></div>
+            </div>
+
+            <!-- 注册表单 -->
+            <div id="register-tab" class="tab-content">
+                <div class="form-group">
+                    <label for="reg-user">用户名</label>
+                    <input type="text" id="reg-user" placeholder="请输入注册账号" required>
+                    <div class="error-message" id="reg-user-error"></div>
+                </div>
+                <div class="form-group">
+                    <label for="reg-pass">密码</label>
+                    <input type="password" id="reg-pass" placeholder="请输入注册密码（仅数字）" required oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                    <div class="error-message" id="reg-pass-error"></div>
+                </div>
+                <div class="form-group">
+                    <label for="reg-name">昵称（可选）</label>
+                    <input type="text" id="reg-name" placeholder="请输入用户昵称">
+                </div>
+                <button class="btn-auth" onclick="register()">提交注册</button>
+                <div class="info" id="reg-info"></div>
+            </div>
+        </div>
+
+        <!-- 聊天主页 -->
+        <div class="chat-home-page" id="chat-home-page">
+            <div class="home-welcome" id="home-welcome">
+                <h2>欢迎回来，<span id="current-user"></span>！</h2>
+                <p>点击下方按钮进入聊天室</p>
+                <button class="btn-enter-chat" onclick="showChatArea()">进入聊天</button>
+            </div>
+
+            <!-- 聊天区域 -->
+            <div id="chat-section" style="display: none;">
+                <div class="chat-header">
+                    <button class="btn-logout" onclick="logout()">退出登录</button>
+                </div>
+                <div id="chat-area"></div>
+                <div class="input-area">
+                    <textarea id="chat-content" placeholder="请输入发言内容..." required></textarea>
+                    <button class="btn-send" onclick="sendMessage()">发送</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局状态
+        let isLogin = false;
+        let currentUser = { user: '', pass: '' };
+        let isLoading = false;
+        const STORAGE_KEY = 'chatroom_user_info'; // 本地存储键名
+        let lastMessageTime = null;
+
+        // 页面初始化
+        window.onload = init;
+        function init() {
+            const savedUser = localStorage.getItem(STORAGE_KEY);
+            if (savedUser) {
+                try {
+                    currentUser = JSON.parse(savedUser);
+                    loginWithCredentials(currentUser.user, currentUser.pass, true);
+                } catch (err) {
+                    localStorage.removeItem(STORAGE_KEY);
+                }
+            }
+        }
+
+        // 切换登录/注册标签
+        function switchAuthTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            document.querySelector(`.tab-btn[onclick="switchAuthTab('${tabId}')"]`).classList.add('active');
+        }
+
+        // 注册功能
+        function register() {
+            const user = document.getElementById('reg-user').value.trim();
+            const pass = document.getElementById('reg-pass').value.trim();
+            const name = document.getElementById('reg-name').value.trim() || '';
+            const infoEl = document.getElementById('reg-info');
+
+            // 验证用户名和密码
+            if (!validateUsername(user, 'reg-user-error')) return;
+            if (!validatePassword(pass, 'reg-pass-error')) return;
+
+            // 调用注册接口
+            const regUrl = `http://6311.fytd.top/userregister.php?admin=3027065581&user=${encodeURIComponent(user)}&pass=${encodeURIComponent(pass)}&name=${encodeURIComponent(name)}`;
+            fetch(regUrl)
+                .then(res => res.text())
+                .then(data => {
+                    if (data.includes('成功')) {
+                        infoEl.style.color = 'green';
+                        infoEl.textContent = '注册成功！正在自动登录...';
+                        document.getElementById('reg-user').value = '';
+                        document.getElementById('reg-pass').value = '';
+                        setTimeout(() => loginWithCredentials(user, pass), 1000);
+                    } else {
+                        infoEl.style.color = 'red';
+                        infoEl.textContent = '注册失败：' + (data || '请重试');
+                    }
+                })
+                .catch(err => {
+                    infoEl.style.color = 'red';
+                    infoEl.textContent = '注册失败，请检查网络！';
+                });
+        }
+
+        // 手动登录
+        function login() {
+            const user = document.getElementById('login-user').value.trim();
+            const pass = document.getElementById('login-pass').value.trim();
+            
+            // 验证用户名和密码
+            if (!validateUsername(user, 'login-user-error')) return;
+            if (!validatePassword(pass, 'login-pass-error')) return;
+            
+            loginWithCredentials(user, pass);
+        }
+
+        // 核心登录逻辑
+        function loginWithCredentials(user, pass, isAutoLogin = false) {
+            const infoEl = document.getElementById('login-info');
+            
+            // 调用登录接口
+            const loginUrl = `http://6311.fytd.top/userlogin.php?admin=3027065581&user=${encodeURIComponent(user)}&pass=${encodeURIComponent(pass)}`;
+            fetch(loginUrl)
+                .then(res => res.text())
+                .then(data => {
+                    if (data.includes('成功')) {
+                        isLogin = true;
+                        currentUser = { user, pass };
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(currentUser));
+                        document.getElementById('auth-page').style.display = 'none';
+                        document.getElementById('chat-home-page').style.display = 'block';
+                        document.getElementById('current-user').textContent = user;
+                        if (isAutoLogin) {
+                            showChatArea();
+                        }
+                        startChatPolling();
+                    } else {
+                        if (isAutoLogin) {
+                            localStorage.removeItem(STORAGE_KEY);
+                        } else {
+                            infoEl.style.color = 'red';
+                            infoEl.textContent = '登录失败：' + (data || '账号或密码错误');
+                        }
+                    }
+                })
+                .catch(err => {
+                    if (isAutoLogin) {
+                        localStorage.removeItem(STORAGE_KEY);
+                    } else {
+                        infoEl.style.color = 'red';
+                        infoEl.textContent = '登录失败，请检查网络！';
+                    }
+                });
+        }
+
+        // 退出登录
+        function logout() {
+            localStorage.removeItem(STORAGE_KEY);
+            isLogin = false;
+            currentUser = { user: '', pass: '' };
+            document.getElementById('chat-home-page').style.display = 'none';
+            document.getElementById('auth-page').style.display = 'block';
+            document.getElementById('chat-section').style.display = 'none';
+            document.getElementById('home-welcome').style.display = 'block';
+        }
+
+        // 进入聊天界面
+        function showChatArea() {
+            document.getElementById('home-welcome').style.display = 'none';
+            document.getElementById('chat-section').style.display = 'block';
+            loadChatRecords();
+        }
+
+        // 解析聊天消息
+        function parseChatResponse(responseText) {
+            const messages = responseText.split('][').filter(msg => msg.trim());
+            const formattedMessages = [];
+            messages.forEach(msg => {
+                msg = msg.startsWith('[') ? msg.slice(1) : msg;
+                msg = msg.endsWith(']') ? msg.slice(0, -1) : msg;
+                const [, userContent] = msg.split('#');
+                if (!userContent) return;
+                const [rawUsername, content, , time] = userContent.split('|');
+                if (!rawUsername || !content || !time) return;
+                
+                const tempElement = document.createElement('div');
+                tempElement.innerHTML = rawUsername;
+                const username = tempElement.textContent || rawUsername;
+                const isAdmin = rawUsername.includes('<font color=red>');
+                const isSelf = username === currentUser.user;
+                
+                formattedMessages.push({
+                    username,
+                    content,
+                    time,
+                    isAdmin,
+                    isSelf
+                });
+            });
+            return formattedMessages;
+        }
+
+        // 更新聊天区域
+        function updateChatArea(responseText) {
+            const chatArea = document.getElementById('chat-area');
+            chatArea.innerHTML = '';
+            const messages = parseChatResponse(responseText);
+            
+            let hasNewMessages = false;
+            if (messages.length > 0) {
+                const latestMessageTime = new Date(messages[messages.length - 1].time);
+                if (!lastMessageTime || latestMessageTime > new Date(lastMessageTime)) {
+                    hasNewMessages = true;
+                    lastMessageTime = latestMessageTime;
+                }
+            }
+
+            messages.forEach(msg => {
+                const msgContainer = document.createElement('div');
+                msgContainer.className = `message-container ${msg.isSelf ? 'self' : ''}`;
+
+                const avatar = document.createElement('div');
+                avatar.className = 'avatar';
+                avatar.textContent = msg.username.charAt(0).toUpperCase();
+
+                const msgContent = document.createElement('div');
+                msgContent.className = 'message-content';
+
+                const usernameEl = document.createElement('div');
+                usernameEl.className = 'username';
+                usernameEl.textContent = msg.username;
+                
+                if (msg.isAdmin) {
+                    usernameEl.style.color = 'red';
+                    const adminTag = document.createElement('span');
+                    adminTag.textContent = ' 管理';
+                    adminTag.style.color = 'blue';
+                    adminTag.style.fontSize = '12px';
+                    adminTag.style.marginLeft = '5px';
+                    usernameEl.appendChild(adminTag);
+                }
+
+                const timeEl = document.createElement('div');
+                timeEl.className = 'message-time';
+                timeEl.textContent = msg.time;
+
+                const bubbleEl = document.createElement('div');
+                bubbleEl.className = 'message-bubble';
+                bubbleEl.textContent = msg.content;
+
+                msgContent.append(usernameEl, timeEl, bubbleEl);
+                msgContainer.append(avatar, msgContent);
+                chatArea.appendChild(msgContainer);
+            });
+
+            if (hasNewMessages) {
+                chatArea.scrollTop = chatArea.scrollHeight;
+            }
+        }
+
+        // 加载聊天记录
+        function loadChatRecords() {
+            if (isLoading || !isLogin) return;
+            isLoading = true;
+
+            const chatUrl = `http://6311.fytd.top/echouser.php?file=chat&admin=3027065581`;
+            fetch(chatUrl)
+                .then(res => res.text())
+                .then(records => {
+                    updateChatArea(records);
+                    isLoading = false;
+                })
+                .catch(err => {
+                    console.error('加载聊天记录失败：', err);
+                    isLoading = false;
+                });
+        }
+
+        // 发送聊天消息
+        function sendMessage() {
+            if (!isLogin) {
+                alert('请先登录！');
+                return;
+            }
+
+            const content = document.getElementById('chat-content').value.trim();
+            if (!content) {
+                alert('发言内容不能为空！');
+                return;
+            }
+
+            const sendUrl = `http://6311.fytd.top/chat.php?admin=3027065581&user=${encodeURIComponent(currentUser.user)}&pass=${encodeURIComponent(currentUser.pass)}&content=${encodeURIComponent(content)}`;
+            fetch(sendUrl)
+                .then(res => res.text())
+                .then(data => {
+                    if (data.includes('成功')) {
+                        document.getElementById('chat-content').value = '';
+                        loadChatRecords();
+                    } else {
+                        alert('发送失败：' + (data || '请重试'));
+                    }
+                })
+                .catch(err => {
+                    alert('发送失败，请检查网络！');
+                });
+        }
+
+        // 轮询获取最新聊天记录
+        function startChatPolling() {
+            setInterval(() => {
+                if (isLogin && document.getElementById('chat-section').style.display === 'block') {
+                    loadChatRecords();
+                }
+            }, 3000);
+        }
+
+        // 验证用户名
+        function validateUsername(username, errorId) {
+            const errorEl = document.getElementById(errorId);
+            if (username.length < 6) {
+                errorEl.textContent = '用户名长度必须至少6位！';
+                return false;
+            } else {
+                errorEl.textContent = '';
+                return true;
+            }
+        }
+
+        // 验证密码
+        function validatePassword(password, errorId) {
+            const errorEl = document.getElementById(errorId);
+            if (password.length < 6) {
+                errorEl.textContent = '密码长度必须至少6位！';
+                return false;
+            } else if (!/^\d+$/.test(password)) {
+                errorEl.textContent = '密码只能包含数字！';
+                return false;
+            } else {
+                errorEl.textContent = '';
+                return true;
+            }
+        }
+
+        // 聊天输入框自适应高度
+        const textarea = document.getElementById('chat-content');
+        if (textarea) {
+            textarea.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+            });
+        }
+    </script>
+</body>
+  </html>
